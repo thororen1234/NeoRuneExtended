@@ -14,6 +14,24 @@ public static class ModSetting
 	{
 		/// <summary>A line of help under the label.</summary>
 		public string? Description { get; set; }
+
+		/// <summary>Shows the entry only while the setting with this id has one of <see cref="ShowIfValues"/>.</summary>
+		public string? ShowIf { get; set; }
+
+		/// <summary>The values of <see cref="ShowIf"/>'s setting the entry shows for, as sent ("true", "2", "#FF8800"); "true" when none.</summary>
+		public string[]? ShowIfValues { get; set; }
+
+		/// <summary>Puts the entry a step in from the left, under the one it belongs to.</summary>
+		public bool Indent { get; set; }
+
+		/// <summary>
+		/// "Left" or "Right": the entry goes in that column, beside the entries in the other, until an entry without a
+		/// Side or a <see cref="SideEndAttribute"/>.
+		/// </summary>
+		public string? Side { get; set; }
+
+		/// <summary>The width of the entry's column: a fraction of the page (up to 1), or pixels (half the page when 0).</summary>
+		public double SideWidth { get; set; }
 	}
 
 	/// <summary>A heading. Uses the label only.</summary>
@@ -111,6 +129,12 @@ public static class ModSetting
 
 		/// <summary>Index of the option chosen by default.</summary>
 		public int Default { get; set; }
+
+		/// <summary>Per option: a setting's id the option shows only for ("" = always shown).</summary>
+		public string[]? OptionShowIf { get; set; }
+
+		/// <summary>Per option: the values of its <see cref="OptionShowIf"/> setting it shows for, comma separated ("" = "true").</summary>
+		public string[]? OptionShowIfValues { get; set; }
 
 		public SelectAttribute(string id, string label, params string[] options)
 		{
@@ -234,6 +258,48 @@ public static class ModSetting
 		{
 			Id = id;
 			WidgetClass = widgetClass;
+		}
+	}
+
+	/// <summary>
+	/// Ends a run of entries placed in columns with <see cref="EntryAttribute.Side"/>: the entries after it take the
+	/// page's whole width again.
+	/// </summary>
+	[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+	public sealed class SideEndAttribute : Attribute
+	{
+	}
+
+	/// <summary>
+	/// The mod's text in another language, shown when the game is in that language ("de", "fr", "pt-BR": the game's
+	/// language, or the same language of another country). Without <see cref="Id"/>: the mod's <see cref="ModName"/> and
+	/// <see cref="Description"/>. With it: that setting's texts (a heading's or text's own label stands for its id, as
+	/// they have none). Texts left out stay as written.
+	/// </summary>
+	[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+	public sealed class TranslationAttribute : Attribute
+	{
+		public string Language { get; }
+
+		/// <summary>The setting this translates (its id), or none for the mod's own name and description.</summary>
+		public string? Id { get; set; }
+
+		public string? ModName { get; set; }
+
+		public string? Label { get; set; }
+
+		public string? Description { get; set; }
+
+		/// <summary>A select's options, as many as it has, in the same order.</summary>
+		public string[]? Options { get; set; }
+
+		public string? ButtonText { get; set; }
+
+		public string? Placeholder { get; set; }
+
+		public TranslationAttribute(string language)
+		{
+			Language = language;
 		}
 	}
 }

@@ -9,10 +9,13 @@ namespace NeoRuneExtended.Compiler;
 
 internal static class ModSettings
 {
-	public static List<ModSettingData> Read(ModCompiler mod, INamedTypeSymbol modActor)
+	public static List<ModSettingData> Read(ModCompiler mod, INamedTypeSymbol modActor, List<ModTranslationData> translations)
 	{
 		List<ModSettingData> list = new List<ModSettingData>();
 		HashSet<string> ids = new HashSet<string>();
+		// Checked once every setting is known: what show-if conditions and translations name must exist.
+		List<(ModSettingData Setting, Location? At)> shown = new List<(ModSettingData, Location)>();
+		List<(AttributeData Attribute, Location? At)> translated = new List<(AttributeData, Location)>();
 		foreach (AttributeData attribute in modActor.GetAttributes())
 		{
 			AttributeData a = attribute;
@@ -27,11 +30,22 @@ internal static class ModSettings
 				continue;
 			}
 			Location at = a.ApplicationSyntaxReference?.GetSyntax().GetLocation();
+			if (attributeClass.Name == "TranslationAttribute")
+			{
+				translated.Add((a, at));
+				continue;
+			}
 			string description = named<string>("Description", null);
 			List<ModSettingData> list2 = list;
 			ModSettingData item;
 			switch (attributeClass.Name)
 			{
+			case "SideEndAttribute":
+				item = new ModSettingData
+				{
+					Type = ModSettingType.SideEnd
+				};
+				break;
 			case "HeadingAttribute":
 				item = new ModSettingData
 				{
@@ -149,6 +163,34 @@ internal static class ModSettings
 				throw new CompileError("unknown setting [ModSetting." + name.Substring(0, name.Length - length) + "]", at);
 			}
 			}
+			// What every entry can have (Blueprint Loader 2.4): shown only while another setting has some values, a step
+			// in from the left, in a column beside other settings.
+			if (item.Type != ModSettingType.SideEnd)
+			{
+				item.Indent = named("Indent", fallback: false);
+				item.ShowIf = named<string>("ShowIf", null);
+				item.ShowIfValues = namedArray("ShowIfValues");
+				item.Side = named<string>("Side", null);
+				item.SideWidth = named("SideWidth", 0.0);
+				if (item.Side != null && !item.Side.Equals("Left", StringComparison.OrdinalIgnoreCase) && !item.Side.Equals("Right", StringComparison.OrdinalIgnoreCase))
+				{
+					throw new CompileError("Side is \"Left\" or \"Right\"", at);
+				}
+				if (item.SideWidth < 0.0)
+				{
+					throw new CompileError("SideWidth is a fraction of the page (up to 1) or pixels, not below 0", at);
+				}
+			}
+			if (item.Type == ModSettingType.Select)
+			{
+				item.OptionShowIf = namedArray("OptionShowIf");
+				item.OptionShowIfValues = namedArray("OptionShowIfValues");
+				if (item.OptionShowIf.Count > item.Options.Count || item.OptionShowIfValues.Count > item.Options.Count)
+				{
+					throw new CompileError("select \"" + item.Id + "\": OptionShowIf and OptionShowIfValues have one entry per option, at most", at);
+				}
+			}
+			shown.Add((item, at));
 			list2.Add(item);
 			string arg(int i)
 			{
@@ -181,7 +223,75 @@ internal static class ModSettings
 				return value.Values.Select((TypedConstant v) => (v.Value as string) ?? "").ToArray();
 			}
 		}
+		foreach (var (setting, at2) in shown)
+		{
+			if (setting.ShowIf != null && !ids.Contains(setting.ShowIf))
+			{
+				throw new CompileError("ShowIf names a setting id this mod doesn't have: \"" + setting.ShowIf + "\"", at2);
+			}
+			foreach (string option in setting.OptionShowIf)
+			{
+				if (option.Length > 0 && !ids.Contains(option))
+				{
+					throw new CompileError("OptionShowIf names a setting id this mod doesn't have: \"" + option + "\"", at2);
+				}
+			}
+		}
+		foreach (var (a2, at3) in translated)
+		{
+			ReadTranslation(a2, at3, list, translations);
+		}
 		return list;
+	}
+
+	/// <summary>
+	/// [ModSetting.Translation("de", ...)]: the mod's name and description in a language (no Id), or a setting's texts (its
+	/// Id; a heading's or text's own label, as they have none).
+	/// </summary>
+	private static void ReadTranslation(AttributeData a, Location? at, List<ModSettingData> settings, List<ModTranslationData> translations)
+	{
+		string language = ((a.ConstructorArguments[0].Value as string) ?? "").Trim();
+		if (language.Length == 0)
+		{
+			throw new CompileError("a translation needs its language, e.g. \"de\" or \"pt-BR\"", at);
+		}
+		ModTranslationData translation = translations.FirstOrDefault((ModTranslationData t) => t.Language.Equals(language, StringComparison.OrdinalIgnoreCase));
+		if (translation == null)
+		{
+			translation = new ModTranslationData
+			{
+				Language = language
+			};
+			translations.Add(translation);
+		}
+		string id = Named<string>(a, "Id", null);
+		string description = Named<string>(a, "Description", null);
+		if (id == null)
+		{
+			translation.ModName = Named(a, "ModName", translation.ModName);
+			translation.Description = description ?? translation.Description;
+			return;
+		}
+		ModSettingData setting = settings.FirstOrDefault((ModSettingData s) => s.Id == id) ?? settings.FirstOrDefault((ModSettingData s) => s.Id == null && s.Label == id);
+		if (setting == null)
+		{
+			throw new CompileError("translation of \"" + id + "\": no setting has that id (or, for a heading or text, that label)", at);
+		}
+		TypedConstant value = a.NamedArguments.FirstOrDefault<KeyValuePair<string, TypedConstant>>((KeyValuePair<string, TypedConstant> n) => n.Key == "Options").Value;
+		string[] options = (value.Kind == TypedConstantKind.Array && !value.IsNull) ? value.Values.Select((TypedConstant v) => (v.Value as string) ?? "").ToArray() : Array.Empty<string>();
+		if (options.Length != 0 && options.Length != setting.Options.Count)
+		{
+			throw new CompileError($"translation of \"{id}\": Options has {options.Length} entries, the setting has {setting.Options.Count}", at);
+		}
+		translation.Settings.Add(new SettingTranslationData
+		{
+			Id = id,
+			Label = Named<string>(a, "Label", null),
+			Description = description,
+			Options = options,
+			ButtonText = Named<string>(a, "ButtonText", null),
+			Placeholder = Named<string>(a, "Placeholder", null)
+		});
 	}
 
 	private static T Named<T>(AttributeData a, string name, T fallback)

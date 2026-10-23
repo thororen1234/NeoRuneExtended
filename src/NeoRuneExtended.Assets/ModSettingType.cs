@@ -13,5 +13,6 @@ public enum ModSettingType : byte
 	Keybind,
 	TextInput,
 	Colour,
-	Widget
+	Widget,
+	SideEnd
 }

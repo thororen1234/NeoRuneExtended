@@ -36,6 +36,12 @@
       <_NeoRuneLine Include="--author=$([MSBuild]::Escape('$(NeoRuneModAuthor)'))" Condition="'$(NeoRuneModAuthor)' != ''" />
       <_NeoRuneLine Include="--author-url=$([MSBuild]::Escape('$(NeoRuneModAuthorUrl)'))" Condition="'$(NeoRuneModAuthorUrl)' != ''" />
       <_NeoRuneLine Include="--description=$([MSBuild]::Escape('$(NeoRuneModDescription)'))" Condition="'$(NeoRuneModDescription)' != ''" />
+      <!-- The mod's page on Nexus Mods, for the Mods tab's update check: NeoRuneNexusModsId, else mod_id in nexus.json next
+           to the project; and the name of its file there when the page has several (NeoRuneNexusFileName). -->
+      <_NeoRuneLine Include="--nexus-id=$(NeoRuneNexusModsId)" Condition="'$(NeoRuneNexusModsId)' != ''" />
+      <_NeoRuneLine Include="--nexus-json=$(MSBuildProjectDirectory)\nexus.json" Condition="'$(NeoRuneNexusModsId)' == '' and Exists('$(MSBuildProjectDirectory)\nexus.json')" />
+      <_NeoRuneImage Include="$(MSBuildProjectDirectory)\nexus.json" Condition="Exists('$(MSBuildProjectDirectory)\nexus.json')" />
+      <_NeoRuneLine Include="--nexus-file=$([MSBuild]::Escape('$(NeoRuneNexusFileName)'))" Condition="'$(NeoRuneNexusFileName)' != ''" />
       <!-- Other mods this one needs: "BetterArmor>=2.0;ItemStats" (checked by neorunex update and doctor). -->
       <_NeoRuneLine Include="--requires=$([MSBuild]::Escape('$(NeoRuneRequires)'))" Condition="'$(NeoRuneRequires)' != ''" />
       <!-- Pictures for NeoRune.Images: the Images folder next to the project. -->

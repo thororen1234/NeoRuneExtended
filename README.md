@@ -33,7 +33,7 @@ dotnet build
 Change the first line of the `.csproj`:
 
 ```xml
-<Project Sdk="NeoRuneExtended.Sdk/1.0.0">
+<Project Sdk="NeoRuneExtended.Sdk/1.1.0">
 ```
 
 The `NeoRune` namespace (`Log`, `Timer`, `World`, `Unreal`...), the `UE.*` game API and the `NeoRune*` MSBuild properties are unchanged.
@@ -59,10 +59,31 @@ public class ModActor : AActor, IModSettings
 
 There are also `Heading`, `Text`, `Spacer`, `Select`, `TextInput`, `Colour`, `UrlButton`, `EventButton` and `Widget` (your own `UUserWidget` on the page). `ModSettings.Get`/`Set` read and save values through Blueprint Loader; `Settings` keeps values in a save game and works without it.
 
+Every entry can also show only while another setting has some values, sit a step in, or go in a column beside others (Blueprint Loader 2.4 and BetterBlueprintLoader show these; older loaders show every entry, one under the other):
+
+```csharp
+[ModSetting.Toggle("glow", "Glow", Side = "Left")]
+[ModSetting.Slider("glow_size", "Glow Size", ShowIf = "glow", Indent = true, Side = "Left")]
+[ModSetting.Select("mode", "Mode", "Soft", "Sharp", "Rainbow", Side = "Right", SideWidth = 0.4,
+    OptionShowIf = new[] { "", "", "glow" })]   // Rainbow only while Glow is on
+[ModSetting.SideEnd]
+[ModSetting.Text("Sharp mode is slower.", ShowIf = "mode", ShowIfValues = new[] { "1" })]
+```
+
+Your mod's name, description and settings can have translations, shown when the game is in that language (`"de"`, `"pt-BR"`). Without `Id` it's the mod's own text; with it, a setting's (a heading's or text's label stands for its id):
+
+```csharp
+[ModSetting.Translation("de", ModName = "Leuchten", Description = "Lässt dich leuchten.")]
+[ModSetting.Translation("de", Id = "glow", Label = "Leuchten")]
+[ModSetting.Translation("de", Id = "mode", Label = "Modus", Options = new[] { "Weich", "Scharf", "Regenbogen" })]
+```
+
+The mod's Nexus Mods id goes in its ModInfo for the Mods tab's update check: from `mod_id` in a `nexus.json` next to the project, or `<NeoRuneNexusModsId>`; `<NeoRuneNexusFileName>` names its file when the page has several.
+
 ## Building NeoRuneExtended
 
 ```
-powershell -ExecutionPolicy Bypass -File eng/build.ps1 [-Version 1.0.0]
+powershell -ExecutionPolicy Bypass -File eng/build.ps1 [-Version 1.1.0]
 ```
 
 writes `NeoRuneExtended.Sdk`, `NeoRuneExtended.Tool` and `NeoRuneExtended.Templates` to `artifacts/packages`. To use them before they're on NuGet, add that folder as a package source next to your mods:

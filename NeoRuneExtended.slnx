@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/sdk/">
+    <Project Path="sdk/NeoRuneExtended.Sdk/NeoRuneExtended.Sdk.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/NeoRuneExtended.Abstractions/NeoRuneExtended.Abstractions.csproj" />
     <Project Path="src/NeoRuneExtended.Analyzers/NeoRuneExtended.Analyzers.csproj" />

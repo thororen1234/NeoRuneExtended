@@ -84,6 +84,24 @@ public static class ModInfoBuilder
 				Value = ((IEnumerable<ModSettingData>)info.Settings).Select((Func<ModSettingData, PropertyData>)((ModSettingData s) => Setting(p, s))).ToArray()
 			});
 		}
+		if (info.NexusModsId > 0)
+		{
+			data.Add(new IntPropertyData(p.Name("NexusModsId"))
+			{
+				Value = info.NexusModsId,
+				PropertyTypeName = p.TypeName(("IntProperty", 0))
+			});
+		}
+		str("NexusFileName", info.NexusFileName);
+		if (info.Translations.Count > 0)
+		{
+			data.Add(new ArrayPropertyData(p.Name("Translations"))
+			{
+				ArrayType = p.Name("StructProperty"),
+				PropertyTypeName = StructArrayType(p, "S_ModTranslation", "226907a3-4730-c1b4-09a5-a5984e12544b"),
+				Value = info.Translations.Select((ModTranslationData t) => (PropertyData)Translation(p, t)).ToArray()
+			});
+		}
 		NormalExport normalExport = new NormalExport
 		{
 			ObjectName = p.Name("ModInfo"),
@@ -191,6 +209,14 @@ public static class ModInfoBuilder
 		flag("HexInput_42_DB63640B4B8BB8A52B0CD1864485944A", s.HexInput);
 		str("Placeholder_44_615145644B6DC2DB2508D3ADF1A38DB2", s.Placeholder);
 		key("SecondaryKey_46_B8190CA744AEB23447C30AB5ED9A0C45", s.SecondaryKey);
+		// Blueprint Loader 2.4's additions: indent, show-if, columns.
+		flag("Indent_48_50980BC549AC4E9726313786BFC1057F", s.Indent);
+		str("ShowIf_50_33A616AD497AF6278AEA2DA45A43F3A6", s.ShowIf);
+		StrArray(p, v, "ShowIfValues_52_FF9B6E2B479B78D0DF18269AA2E10F59", s.ShowIfValues);
+		StrArray(p, v, "OptionShowIf_54_11B48E5E413341FAD386CFABEC57AC80", s.OptionShowIf);
+		StrArray(p, v, "OptionShowIfValues_56_8AD700EE4CF9303B2EDEB9804D40988A", s.OptionShowIfValues);
+		str("Side_58_FC50D8E74EA8F301E910D3A85B57D6BA", s.Side);
+		number("SideWidth_60_053658F048132438EA33D79A48371358", s.SideWidth, 0.0);
 		return new StructPropertyData(p.Name("Settings"))
 		{
 			StructType = p.Name("S_ModSetting"),
@@ -244,6 +270,76 @@ public static class ModInfoBuilder
 			if (!string.IsNullOrEmpty(value))
 			{
 				v.Add(Str(p, name, value));
+			}
+		}
+	}
+
+	/// <summary>An array of one of the loader's structs: the type name a tagged ArrayProperty of a user struct carries.</summary>
+	private static FPropertyTypeName StructArrayType(PackageBuilder p, string structName, string guid)
+	{
+		return p.TypeName(("ArrayProperty", 1), ("StructProperty", 2), (structName, 1), ("/Game/Mods/BlueprintLoader/" + structName, 0), (guid, 0));
+	}
+
+	/// <summary>A non-empty string array field.</summary>
+	private static void StrArray(PackageBuilder p, List<PropertyData> into, string name, IReadOnlyList<string> values)
+	{
+		if (values.Count == 0)
+		{
+			return;
+		}
+		into.Add(new ArrayPropertyData(p.Name(name))
+		{
+			ArrayType = p.Name("StrProperty"),
+			PropertyTypeName = p.TypeName(("ArrayProperty", 1), ("StrProperty", 0)),
+			Value = values.Select((string o) => (PropertyData)new StrPropertyData(p.Name(name))
+			{
+				Value = new FString(o)
+			}).ToArray()
+		});
+	}
+
+	/// <summary>A translation (S_ModTranslation), with its settings' texts (S_ModSettingTranslation).</summary>
+	private static StructPropertyData Translation(PackageBuilder p, ModTranslationData t)
+	{
+		List<PropertyData> v = new List<PropertyData>();
+		str(v, "Language_2_36C3465A405F4F1B237A1CA2273F0717", t.Language);
+		str(v, "ModName_4_A2349754415BD67001BA65A7E1866323", t.ModName);
+		str(v, "Description_6_19AB83BC47978E78916E768936A8713A", t.Description);
+		if (t.Settings.Count > 0)
+		{
+			v.Add(new ArrayPropertyData(p.Name("Settings_10_2C85FB5D44560EAC78B7E0AAFF48672C"))
+			{
+				ArrayType = p.Name("StructProperty"),
+				PropertyTypeName = StructArrayType(p, "S_ModSettingTranslation", "e8356c85-4a1b-9e71-a541-ffacc01947ff"),
+				Value = t.Settings.Select(delegate(SettingTranslationData s)
+				{
+					List<PropertyData> w = new List<PropertyData>();
+					str(w, "Id_2_C8D371194F81CC1E7EF20EA6D72F7717", s.Id);
+					str(w, "Label_4_E0CA9B24451E19664F70419A67ED4CB9", s.Label);
+					str(w, "Description_6_40496C224D8C0FBE0E5CA2A6035A8A72", s.Description);
+					StrArray(p, w, "Options_8_002B7C1F4A3E5C1726F5B7B8CECD9EAC", s.Options);
+					str(w, "ButtonText_10_BB141FBD4490C9D958E81591FD9C43FB", s.ButtonText);
+					str(w, "Placeholder_12_4C617A2746606A75B46AFD847C4CFA0C", s.Placeholder);
+					return (PropertyData)new StructPropertyData(p.Name("Settings_10_2C85FB5D44560EAC78B7E0AAFF48672C"))
+					{
+						StructType = p.Name("S_ModSettingTranslation"),
+						SerializeNone = true,
+						Value = w
+					};
+				}).ToArray()
+			});
+		}
+		return new StructPropertyData(p.Name("Translations"))
+		{
+			StructType = p.Name("S_ModTranslation"),
+			SerializeNone = true,
+			Value = v
+		};
+		void str(List<PropertyData> into, string name, string? value)
+		{
+			if (!string.IsNullOrEmpty(value))
+			{
+				into.Add(Str(p, name, value));
 			}
 		}
 	}

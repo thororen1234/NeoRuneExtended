@@ -50,4 +50,18 @@ public sealed class ModSettingData
 	public bool HexInput { get; init; }
 
 	public string? WidgetClass { get; init; }
+
+	public bool Indent { get; set; }
+
+	public string? ShowIf { get; set; }
+
+	public IReadOnlyList<string> ShowIfValues { get; set; } = Array.Empty<string>();
+
+	public IReadOnlyList<string> OptionShowIf { get; set; } = Array.Empty<string>();
+
+	public IReadOnlyList<string> OptionShowIfValues { get; set; } = Array.Empty<string>();
+
+	public string? Side { get; set; }
+
+	public double SideWidth { get; set; }
 }

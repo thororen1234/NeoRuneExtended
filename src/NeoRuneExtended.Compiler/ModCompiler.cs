@@ -493,9 +493,10 @@ public sealed class ModCompiler
 		List<UserStructBuilder> list = ModStructs();
 		INamedTypeSymbol modActor = source.First((INamedTypeSymbol namedTypeSymbol) => namedTypeSymbol.Name == "ModActor");
 		List<ModSettingData> settings = new List<ModSettingData>();
+		List<ModTranslationData> translations = new List<ModTranslationData>();
 		Run(modActor, delegate
 		{
-			settings = ModSettings.Read(this, modActor);
+			settings = ModSettings.Read(this, modActor, translations);
 		});
 		if (HasErrors)
 		{
@@ -538,7 +539,10 @@ public sealed class ModCompiler
 				Author = Info.Author,
 				AuthorUrl = Info.AuthorUrl,
 				Description = Info.Description,
-				Settings = settings
+				Settings = settings,
+				NexusModsId = Info.NexusModsId,
+				NexusFileName = Info.NexusFileName,
+				Translations = translations
 			}, outputDirectory);
 		}
 		return true;

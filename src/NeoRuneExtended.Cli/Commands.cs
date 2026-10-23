@@ -24,6 +24,33 @@ public const string Help = "NeoRuneExtended - C# mods for Minecraft Dungeons II\
 		}.FirstOrDefault((string d) => File.Exists(Path.Combine(d, "retoc.exe"))) ?? throw new UsageException("retoc/repak not found, pass --tools");
 	}
 
+	/// <summary>The mod's id on Nexus Mods: --nexus-id, else "mod_id" in the --nexus-json file (the pack workflow's nexus.json). 0 when neither says.</summary>
+	private static int NexusModsId(Args a)
+	{
+		if (int.TryParse(a.Get("nexus-id"), out int id))
+		{
+			return id;
+		}
+		string? file = a.Get("nexus-json");
+		if (file == null || !File.Exists(file))
+		{
+			return 0;
+		}
+		try
+		{
+			using System.Text.Json.JsonDocument json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+			if (json.RootElement.TryGetProperty("mod_id", out System.Text.Json.JsonElement value) && value.TryGetInt32(out id))
+			{
+				return id;
+			}
+		}
+		catch (System.Text.Json.JsonException)
+		{
+			Console.WriteLine("warning NR0004: " + file + " isn't valid JSON: the mod's Nexus Mods id is left out");
+		}
+		return 0;
+	}
+
 	public static int Build(Args a)
 	{
 		string text = a.Require("mod");
@@ -45,7 +72,9 @@ public const string Help = "NeoRuneExtended - C# mods for Minecraft Dungeons II\
 			Version = a.Get("version"),
 			Author = a.Get("author"),
 			AuthorUrl = a.Get("author-url"),
-			Description = a.Get("description")?.Replace("\\n", "\n")
+			Description = a.Get("description")?.Replace("\\n", "\n"),
+			NexusModsId = NexusModsId(a),
+			NexusFileName = a.Get("nexus-file")
 		};
 		string text3 = Path.Combine(path, "Assets");
 		bool flag = modCompiler.Compile(text3);
