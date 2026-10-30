@@ -1340,6 +1340,8 @@ internal sealed class FunctionCompiler
 				return new RValue(ScriptBuilder.Int(System.Convert.ToInt32(value)), uType);
 			case "Int64Property":
 				return new RValue(ScriptBuilder.Int64(System.Convert.ToInt64(value)), uType);
+			case "UInt32Property":
+				return new RValue(ScriptBuilder.Int(unchecked((int)System.Convert.ToUInt32(value))), uType);
 			case "UInt64Property":
 				return new RValue(new EX_UInt64Const
 				{
@@ -3401,6 +3403,13 @@ internal sealed class FunctionCompiler
 					case "StrProperty":
 						text2 = "StrStr";
 						break;
+					case "UInt32Property":
+						if ((kind == BinaryOperatorKind.Equals || kind == BinaryOperatorKind.NotEquals) ? true : false)
+						{
+							text2 = "IntInt";
+							break;
+						}
+						goto default;
 					case "UInt64Property":
 						if ((kind == BinaryOperatorKind.Equals || kind == BinaryOperatorKind.NotEquals) ? true : false)
 						{
@@ -3698,6 +3707,13 @@ internal sealed class FunctionCompiler
 				goto IL_031a;
 			case "Int64Property":
 				goto IL_0368;
+			case "UInt32Property":
+				// The same 4 bytes: right for values up to int.MaxValue.
+				if (to is UType.Prim primU32 && primU32.Kind == "IntProperty")
+				{
+					return kismetExpression;
+				}
+				goto IL_085f;
 			case "UInt64Property":
 				if (to is UType.Prim prim3)
 				{
@@ -3741,6 +3757,8 @@ internal sealed class FunctionCompiler
 					return call("Conv_IntToByte", kismetExpression);
 				case "BoolProperty":
 					return call("Conv_IntToBool", kismetExpression);
+				case "UInt32Property":
+					return kismetExpression;
 				}
 			}
 			else if (to is UType.Enum)
