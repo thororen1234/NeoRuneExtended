@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UE.CoreUObject;
 using UE.Engine;
-using UE.MovieRenderPipelineCore;
 
 namespace NeoRune
 {
@@ -24,7 +23,7 @@ namespace NeoRune
 
     /// <summary>
     /// Web requests. The game has no HTTP functions of its own for mods; this uses the request sender of Unreal's Movie
-    /// Render Pipeline plugin, which ships with the game. Keep one in a field:
+    /// Render Pipeline plugin, which game 1.2.2.0 no longer ships, so Create returns null there. Keep one in a field:
     /// <code>
     /// http = Http.Create(this);
     /// if (http != null) { http.Responded += OnResponse; http.Get("https://example.com/data.json"); }
@@ -35,7 +34,6 @@ namespace NeoRune
     /// class loaded by path when Create runs, so if a game version lacked the plugin, Create returns null and the rest
     /// of the mod still loads.
     /// </summary>
-    [CompileWith("HttpSender")]
     public class Http : UObject
     {
         public event HttpEvent Responded;
@@ -92,29 +90,5 @@ namespace NeoRune
     {
         public abstract bool Start(Http owner);
         public abstract int Send(string url, string verb, string body, Dictionary<string, string> headers);
-    }
-
-    /// <summary>The part of Http that uses the Movie Render Pipeline plugin. Only loaded by path (see Http.Init).</summary>
-    public class HttpSender : HttpSenderBase
-    {
-        UMoviePipelineInProcessExecutor? executor;
-        Http? owner;
-
-        public override bool Start(Http http)
-        {
-            owner = http;
-            executor = UGameplayStatics.SpawnObject(Unreal.ClassOf<UMoviePipelineInProcessExecutor>(), this) as UMoviePipelineInProcessExecutor;
-            if (executor == null) return false;
-            executor.HTTPResponseRecievedDelegate += OnResponse;
-            return true;
-        }
-
-        public override int Send(string url, string verb, string body, Dictionary<string, string> headers)
-        {
-            if (executor == null) return -1;
-            return executor.SendHTTPRequest(url, verb, body, headers);
-        }
-
-        void OnResponse(int request, int status, string body) => owner?.Deliver(request, status, body);
     }
 }

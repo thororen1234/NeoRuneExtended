@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using UE.CoreUObject;
 using UE.Engine;
 using UE.MainMenu;
-using UE.Minimap;
 using UE.SlateCore;
 using UE.UMG;
 
@@ -182,11 +181,10 @@ namespace NeoRune
             return button;
         }
 
-        /// <summary>The game's font (the engine's default font isn't always cooked into the game), in light grey.</summary>
+        /// <summary>The text block's own font, in light grey.</summary>
         static void Style(UTextBlock text, int size)
         {
-            var font = UMinimapHelpersLibrary.GetDefaultFont();
-            if (font.FontObject == null) font = text.Font;   // the game's font isn't loaded yet: size the text block's own
+            var font = text.Font;
             font.Size = size;
             text.SetFont(font);
             text.SetColorAndOpacity(new FSlateColor

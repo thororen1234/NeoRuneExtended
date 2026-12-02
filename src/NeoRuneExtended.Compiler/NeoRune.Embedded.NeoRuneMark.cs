@@ -1,7 +1,6 @@
 // Compiled into every NeoRune mod by the compiler (it is not part of the SDK sources, and mods can't refer to it).
 using UE.CoreUObject;
 using UE.Engine;
-using UE.Minimap;
 using UE.SlateCore;
 using UE.UMG;
 
@@ -103,8 +102,7 @@ namespace NeoRune
             }
             label = UGameplayStatics.SpawnObject(Unreal.ClassOf<UTextBlock>(), tree) as UTextBlock;
             if (tree == null || label == null) return false;
-            var font = UMinimapHelpersLibrary.GetDefaultFont();
-            if (font.FontObject == null) font = label.Font;   // the game's font isn't loaded yet on the main menu
+            var font = label.Font;
             font.Size = 24;
             label.SetFont(font);
             label.SetColorAndOpacity(new FSlateColor

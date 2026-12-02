@@ -318,9 +318,15 @@ public static class GameInstall
 	public static string ExeStamp(string exe)
 	{
 		byte[] array = new byte[1024];
-		using (FileStream fileStream = File.OpenRead(exe))
+		try
 		{
+			using FileStream fileStream = File.OpenRead(exe);
 			fileStream.ReadExactly(array);
+		}
+		catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+		{
+			// The Xbox app version's exe can't be opened while the game runs.
+			return "";
 		}
 		int num = BitConverter.ToInt32(array, 60);
 		uint value = BitConverter.ToUInt32(array, num + 8);

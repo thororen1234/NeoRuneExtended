@@ -33,7 +33,7 @@ dotnet build
 Change the first line of the `.csproj`:
 
 ```xml
-<Project Sdk="NeoRuneExtended.Sdk/1.1.1">
+<Project Sdk="NeoRuneExtended.Sdk/1.2.0">
 ```
 
 The `NeoRune` namespace (`Log`, `Timer`, `World`, `Unreal`...), the `UE.*` game API and the `NeoRune*` MSBuild properties are unchanged.

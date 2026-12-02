@@ -1,6 +1,5 @@
 using UE.CoreUObject;
 using UE.Engine;
-using UE.Minimap;
 using UE.SlateCore;
 using UE.UMG;
 
@@ -43,8 +42,7 @@ namespace NeoRune
             var label = UGameplayStatics.SpawnObject(Unreal.ClassOf<UTextBlock>(), outer) as UTextBlock;
             if (label == null) return null;
             label.SetText(text);
-            var font = UMinimapHelpersLibrary.GetDefaultFont();
-            if (font.FontObject == null) font = label.Font;   // the game's font isn't loaded yet on the main menu
+            var font = label.Font;
             font.Size = size;
             label.SetFont(font);
             label.SetColorAndOpacity(SlateColor(color));
